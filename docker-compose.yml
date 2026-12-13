@@ -1,0 +1,29 @@
+services:
+  app:
+    build: .                    # ابني من الـ Dockerfile
+    ports:
+      - "3000:3000"
+    env_file: .env              # الإعدادات والـ password
+    environment:
+      DB_HOST: db               # اسم الـ database على الشبكة الداخلية
+    depends_on:
+      db:
+        condition: service_healthy   # استنى الـ database تجهز
+    restart: unless-stopped
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    volumes:
+      - pgdata:/var/lib/postgresql/data   # الداتا تفضل موجودة
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  pgdata:
